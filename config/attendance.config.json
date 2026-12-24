@@ -1,0 +1,64 @@
+{
+  "appName": "Student Attendance Portal",
+  "academicTerm": "Fall 2026 Semester",
+  "datasetSize": 50000,
+  "defaultPageSize": 25,
+  "minPageSize": 10,
+  "maxPageSize": 100,
+  "maxQueryLength": 120,
+  "debounceMs": 200,
+  "fetchTimeoutMs": 4500,
+  "maxRetries": 2,
+  "retryBaseDelayMs": 250,
+  "retryMaxDelayMs": 2000,
+  "seedValue": 20261224,
+  "campus": {
+    "name": "Northgate Campus",
+    "city": "Portland, OR",
+    "latitude": 45.5152,
+    "longitude": -122.6784
+  },
+  "apiAllowList": {
+    "origins": [
+      "https://api.open-meteo.com",
+      "https://rickandmortyapi.com"
+    ],
+    "avatarOrigins": [
+      "https://rickandmortyapi.com"
+    ],
+    "endpoints": {
+      "openMeteo": "https://api.open-meteo.com/v1/forecast?latitude=45.5152&longitude=-122.6784&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code&timezone=auto",
+      "rickAndMorty": "https://rickandmortyapi.com/api/character?page=1"
+    }
+  },
+  "timingBudgetsMs": {
+    "seed": 800,
+    "fetch": 5500,
+    "merge": 200,
+    "filter": 150,
+    "render": 80
+  },
+  "departments": [
+    "Computer Science",
+    "Electrical Engineering",
+    "Applied Mathematics",
+    "Mechanical Engineering",
+    "Bioinformatics",
+    "Economics"
+  ],
+  "sections": [
+    "A1",
+    "A2",
+    "B1",
+    "B2",
+    "C1",
+    "Lab-1",
+    "Lab-2"
+  ],
+  "statuses": [
+    "Present",
+    "Absent",
+    "Late",
+    "Excused"
+  ]
+}

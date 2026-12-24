@@ -1,0 +1,6 @@
+{
+  "name": "Student Attendance Portal",
+  "description": "Zero-dependency Student Attendance Portal handling 50,000 records with resilient async API fetching, strict input validation, safe DOM rendering, and live timing budgets.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

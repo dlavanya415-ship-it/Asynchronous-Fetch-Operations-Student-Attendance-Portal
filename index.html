@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Student Attendance Portal</title>
+    <meta
+      name="description"
+      content="Zero-dependency Student Attendance Portal handling 50,000 records with resilient async API fetching, strict input validation, safe DOM rendering, and live timing budgets."
+    />
+    <meta property="og:title" content="Student Attendance Portal" />
+    <meta
+      property="og:description"
+      content="Zero-dependency Student Attendance Portal handling 50,000 records with resilient async API fetching, strict input validation, safe DOM rendering, and live timing budgets."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="referrer" content="no-referrer" />
+    <link rel="stylesheet" href="./styles/main.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#records">Skip to attendance records</a>
+
+    <header class="top-bar">
+      <div class="top-bar-inner">
+        <a href="#top" class="brand-mark">Attendance Portal</a>
+
+        <nav class="primary-nav" aria-label="Primary">
+          <a href="#records" class="nav-link">Records</a>
+          <a href="#sources" class="nav-link">Sources</a>
+          <a href="#timings" class="nav-link">Timings</a>
+          <a href="#security" class="nav-link">Security</a>
+        </nav>
+
+        <div class="top-bar-action">
+          <button type="button" id="refresh-feeds-btn" class="btn btn-primary">
+            Refresh Feeds
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="top" class="page-shell">
+      <section class="hero-band" aria-labelledby="page-title">
+        <div class="hero-copy">
+          <p class="hero-kicker" id="campus-meta">Northgate Campus · Fall 2026 Semester</p>
+          <h1 id="page-title" class="hero-title">Student Attendance Registry</h1>
+          <p class="hero-subtitle">
+            Browse, filter, sort, and audit 50,000 attendance logs enriched with campus weather advisories and cohort mentor profiles.
+          </p>
+        </div>
+
+        <aside class="weather-strip" aria-label="Campus weather advisory" id="weather-strip">
+          <div class="weather-strip-head">
+            <span class="weather-label">Campus Weather</span>
+            <span class="weather-source" id="weather-source-label">Loading</span>
+          </div>
+          <div class="weather-metrics">
+            <span class="weather-temp tabular" id="weather-temp">—</span>
+            <span class="weather-condition" id="weather-condition">Fetching Open-Meteo</span>
+          </div>
+          <p class="weather-meta tabular" id="weather-meta">Humidity — · Wind —</p>
+          <p class="weather-advisory" id="weather-advisory">
+            Checking current weather conditions for commute advisories.
+          </p>
+        </aside>
+      </section>
+
+      <div id="global-alert" class="notice-banner" role="status" aria-live="polite" hidden>
+        <p id="global-alert-text" class="notice-text"></p>
+        <button type="button" id="global-alert-dismiss" class="btn-text">Dismiss</button>
+      </div>
+
+      <section class="kpi-strip" aria-label="Filtered attendance summary">
+        <div class="kpi-cell">
+          <span class="kpi-label">Matched Records</span>
+          <span class="kpi-value tabular" id="kpi-total">—</span>
+          <span class="kpi-sub tabular" id="kpi-total-sub">of 50,000 total</span>
+        </div>
+        <div class="kpi-cell">
+          <span class="kpi-label">Present Rate</span>
+          <span class="kpi-value tabular" id="kpi-present-rate">—</span>
+          <span class="kpi-sub tabular" id="kpi-present-sub">— present</span>
+        </div>
+        <div class="kpi-cell">
+          <span class="kpi-label">Absent &amp; Late</span>
+          <span class="kpi-value tabular" id="kpi-absent-late">—</span>
+          <span class="kpi-sub tabular" id="kpi-absent-late-sub">— absent · — late</span>
+        </div>
+        <div class="kpi-cell">
+          <span class="kpi-label">Weather-Flagged</span>
+          <span class="kpi-value tabular" id="kpi-weather-flagged">—</span>
+          <span class="kpi-sub tabular" id="kpi-avg-rate">Avg attendance —</span>
+        </div>
+      </section>
+
+      <section id="records" class="workspace-section" aria-labelledby="records-heading">
+        <div class="section-header">
+          <h2 id="records-heading" class="section-title">Attendance Records</h2>
+          <div class="section-actions">
+            <button type="button" id="weather-filter-btn" class="btn btn-secondary" aria-pressed="false">
+              Advisory Impacted Only
+            </button>
+            <button type="button" id="export-csv-btn" class="btn btn-secondary">
+              Export CSV
+            </button>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <div class="search-group">
+            <label class="sr-only" for="search-input">Search attendance records</label>
+            <input
+              type="search"
+              id="search-input"
+              class="search-input"
+              placeholder="Search by roll number, name, department, or section"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button type="button" id="clear-search-btn" class="btn-text search-clear" hidden>
+              Clear
+            </button>
+          </div>
+
+          <div class="filter-controls">
+            <label class="sr-only" for="department-select">Filter by department</label>
+            <select id="department-select" class="select-control">
+              <option value="All">All Departments</option>
+            </select>
+
+            <label class="sr-only" for="page-size-select">Rows per page</label>
+            <select id="page-size-select" class="select-control tabular">
+              <option value="10">10 / page</option>
+              <option value="25" selected>25 / page</option>
+              <option value="50">50 / page</option>
+              <option value="100">100 / page</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="toolbar-secondary">
+          <div class="segmented-control" role="group" aria-label="Filter by attendance status" id="status-tabs">
+            <button type="button" class="segment-btn is-active" data-status="All" aria-pressed="true">All</button>
+            <button type="button" class="segment-btn" data-status="Present" aria-pressed="false">Present</button>
+            <button type="button" class="segment-btn" data-status="Late" aria-pressed="false">Late</button>
+            <button type="button" class="segment-btn" data-status="Absent" aria-pressed="false">Absent</button>
+            <button type="button" class="segment-btn" data-status="Excused" aria-pressed="false">Excused</button>
+          </div>
+
+          <p class="query-feedback" id="query-feedback" role="status" aria-live="polite" hidden></p>
+        </div>
+
+        <div class="table-surface">
+          <div class="table-scroll">
+            <table class="data-table" id="attendance-table">
+              <thead>
+                <tr>
+                  <th scope="col" aria-sort="ascending">
+                    <button type="button" class="sort-btn" data-sort="rollNo">
+                      Roll No <span class="sort-indicator" aria-hidden="true">↑</span>
+                    </button>
+                  </th>
+                  <th scope="col" aria-sort="none">
+                    <button type="button" class="sort-btn" data-sort="name">
+                      Student <span class="sort-indicator" aria-hidden="true"></span>
+                    </button>
+                  </th>
+                  <th scope="col" aria-sort="none">
+                    <button type="button" class="sort-btn" data-sort="department">
+                      Department <span class="sort-indicator" aria-hidden="true"></span>
+                    </button>
+                  </th>
+                  <th scope="col">Section</th>
+                  <th scope="col" aria-sort="none">
+                    <button type="button" class="sort-btn" data-sort="date">
+                      Date <span class="sort-indicator" aria-hidden="true"></span>
+                    </button>
+                  </th>
+                  <th scope="col" class="align-right" aria-sort="none">
+                    <button type="button" class="sort-btn sort-btn-right" data-sort="checkIn">
+                      Check-In <span class="sort-indicator" aria-hidden="true"></span>
+                    </button>
+                  </th>
+                  <th scope="col" aria-sort="none">
+                    <button type="button" class="sort-btn" data-sort="status">
+                      Status <span class="sort-indicator" aria-hidden="true"></span>
+                    </button>
+                  </th>
+                  <th scope="col" class="align-right" aria-sort="none">
+                    <button type="button" class="sort-btn sort-btn-right" data-sort="attendanceRate">
+                      Rate <span class="sort-indicator" aria-hidden="true"></span>
+                    </button>
+                  </th>
+                  <th scope="col">Weather</th>
+                  <th scope="col">Mentor</th>
+                </tr>
+              </thead>
+              <tbody id="attendance-tbody"></tbody>
+            </table>
+          </div>
+
+          <div id="empty-state" class="empty-state" hidden>
+            <h3 class="empty-title">No matching records</h3>
+            <p class="empty-description">
+              Adjust your search text, department selection, or status filter to view student logs.
+            </p>
+            <button type="button" id="reset-filters-btn" class="btn btn-primary">
+              Reset Filters
+            </button>
+          </div>
+
+          <div class="pagination-bar" id="pagination-bar">
+            <p class="pagination-summary tabular" id="pagination-summary">Showing 0–0 of 0 records</p>
+            <div class="pagination-controls">
+              <button type="button" class="btn btn-secondary btn-compact" id="page-first-btn">First</button>
+              <button type="button" class="btn btn-secondary btn-compact" id="page-prev-btn">Previous</button>
+              <label class="page-jump-label" for="page-jump-input">
+                Page
+                <input
+                  type="number"
+                  id="page-jump-input"
+                  class="page-jump-input tabular"
+                  min="1"
+                  value="1"
+                  aria-label="Go to page number"
+                />
+                <span class="tabular" id="page-total-label">of 1</span>
+              </label>
+              <button type="button" class="btn btn-secondary btn-compact" id="page-next-btn">Next</button>
+              <button type="button" class="btn btn-secondary btn-compact" id="page-last-btn">Last</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="sources" class="workspace-section" aria-labelledby="sources-heading">
+        <div class="section-header">
+          <h2 id="sources-heading" class="section-title">External Data Sources</h2>
+          <div class="section-actions">
+            <button type="button" id="test-timeout-btn" class="btn btn-secondary">
+              Test Timeout Fallback
+            </button>
+          </div>
+        </div>
+
+        <div class="split-grid" id="sources-grid"></div>
+      </section>
+
+      <section id="timings" class="workspace-section" aria-labelledby="timings-heading">
+        <div class="section-header">
+          <h2 id="timings-heading" class="section-title">Measured Timing Budgets</h2>
+          <p class="section-meta tabular" id="timings-meta">Measured with performance.now()</p>
+        </div>
+
+        <div class="surface-panel">
+          <div class="timing-list" id="timing-list"></div>
+        </div>
+      </section>
+
+      <section id="security" class="workspace-section" aria-labelledby="security-heading">
+        <div class="section-header">
+          <h2 id="security-heading" class="section-title">Security &amp; Input Hygiene</h2>
+        </div>
+
+        <div class="surface-panel">
+          <div class="security-grid" id="security-grid"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <p class="footer-copy">Student Attendance Portal · Pure HTML5, CSS3, and ES2022+ JavaScript</p>
+        <p class="footer-meta">Open-Meteo Weather API · Rick and Morty API</p>
+      </div>
+    </footer>
+
+    <div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+    <aside
+      class="detail-drawer"
+      id="detail-drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="drawer-title"
+      hidden
+    >
+      <div class="drawer-header">
+        <div>
+          <p class="drawer-kicker tabular" id="drawer-roll-no"></p>
+          <h2 class="drawer-title" id="drawer-title">Student Details</h2>
+        </div>
+        <button type="button" id="drawer-close-btn" class="btn btn-secondary btn-compact">
+          Close
+        </button>
+      </div>
+      <div class="drawer-body" id="drawer-body"></div>
+    </aside>
+
+    <script type="module" src="./src/app.mjs"></script>
+  </body>
+</html>
